@@ -169,8 +169,18 @@ class PatternExtractor:
                     )
 
     def _ngrams_from_text(self, text: str, n_min: int, n_max: int) -> Iterator[str]:
-        """Yield word n-grams as joined strings."""
-        words = _WORD_TOKENIZE_RE.findall(text)
+        """Yield word n-grams as the ACTUAL text spans (punctuation + spacing intact).
+
+        We slice the original string between word boundaries rather than
+        re-joining tokenized words. This is critical: the compressor does an
+        exact-match substitution against the original message, so a stored
+        pattern like "validates carts applies tax" (tokens re-joined) would never
+        match the real text "validates carts, applies tax" (with commas). Slicing
+        the original span preserves the punctuation so substitution actually fires.
+        """
+        matches = list(_WORD_TOKENIZE_RE.finditer(text))
         for n in range(n_min, n_max + 1):
-            for i in range(len(words) - n + 1):
-                yield " ".join(words[i : i + n])
+            for i in range(len(matches) - n + 1):
+                start = matches[i].start()
+                end = matches[i + n - 1].end()
+                yield text[start:end]

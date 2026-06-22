@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "contextpack-ai"
-version = "0.1.0"
+version = "0.1.1"
 description = "Negotiated session codebook compression for LLMs — cut 20-60% of tokens losslessly"
 readme = "README.md"
 license = {text = "MIT"}

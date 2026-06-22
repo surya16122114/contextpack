@@ -61,44 +61,30 @@ class Compressor:
 
         original_tokens = self._count_message_tokens(messages)
 
-        # --- Step 1: Content-type-aware compression (before codebook) ---
+        # Order matters: codebook substitution MUST run on the ORIGINAL text first.
+        # Codebook entries store the original (LLM-negotiated) content verbatim, so
+        # if content-type compression ran first it would mangle that text (strip
+        # comments, collapse whitespace, abbreviate JSON keys) and the codebook's
+        # literal match would silently fail. So per message we: (1) replace any
+        # codebook content with its symbol, then (2) content-type-compress whatever
+        # remains. The inert [CP_n] symbols are untouched by the content compressors.
+        modified_messages: list[dict] = []
+        total_entries_used = 0
         ct_saved_chars = 0
-        ct_messages: list[dict] = []
+
         for msg in messages:
             role = msg.get("role", "")
             content = msg.get("content", "")
+
             if role in ("user", "assistant") and isinstance(content, str) and content:
-                ct_content, ct_chars = self._apply_content_type_compression(content)
+                # Step 1: codebook substitution on the original content
+                if entries:
+                    content, used = self.apply_codebook(content, entries)
+                    total_entries_used += used
+                # Step 2: content-type compression on what's left
+                content, ct_chars = self._apply_content_type_compression(content)
                 ct_saved_chars += ct_chars
-                ct_messages.append({**msg, "content": ct_content})
-            else:
-                ct_messages.append(msg)
-
-        if not entries:
-            # Nothing to codebook-compress yet — still count tokens for analytics
-            ct_tokens = self._count_message_tokens(ct_messages)
-            return ct_messages, CompressionStats(
-                original_tokens=original_tokens,
-                compressed_tokens=ct_tokens,
-                tokens_saved=max(0, original_tokens - ct_tokens),
-                compression_ratio=original_tokens / max(ct_tokens, 1),
-                entries_used=0,
-                content_type_savings=ct_saved_chars,
-            )
-
-        # --- Step 2: Codebook substitution ---
-        modified_messages: list[dict] = []
-        total_entries_used = 0
-
-        for msg in ct_messages:
-            role = msg.get("role", "")
-            content = msg.get("content", "")
-
-            # Only compress user / assistant messages with string content
-            if role in ("user", "assistant") and isinstance(content, str) and content:
-                compressed_content, used = self.apply_codebook(content, entries)
-                total_entries_used += used
-                modified_messages.append({**msg, "content": compressed_content})
+                modified_messages.append({**msg, "content": content})
             else:
                 modified_messages.append(msg)
 

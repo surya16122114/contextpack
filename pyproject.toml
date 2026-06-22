@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Negotiated session codebook compression for LLMs — cut 20-60% of tokens losslessly"
 readme = "README.md"
 license = {text = "MIT"}
-authors = [{name = "Surya Vulavala"}]
+authors = [{name = "Chinnasurya Prasad Vulavala"}]
 requires-python = ">=3.11"
 keywords = ["llm", "tokens", "compression", "openai", "anthropic", "proxy", "mcp", "claude"]
 classifiers = [

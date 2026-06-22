@@ -1,0 +1,59 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "contextpack-ai"
+version = "0.1.0"
+description = "Negotiated session codebook compression for LLMs — cut 20-60% of tokens losslessly"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Surya Vulavala"}]
+requires-python = ">=3.11"
+keywords = ["llm", "tokens", "compression", "openai", "anthropic", "proxy", "mcp", "claude"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Text Processing :: General",
+]
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "httpx>=0.27.0",
+    "anthropic>=0.40.0",
+    "openai>=1.54.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.6.0",
+    "typer>=0.13.0",
+    "rich>=13.9.0",
+    "tiktoken>=0.8.0",
+    "python-dotenv>=1.0.0",
+    "aiosqlite>=0.20.0",
+    "xxhash>=3.5.0",
+    "mcp>=1.0.0",
+]
+
+[project.optional-dependencies]
+# Optional. The benchmark suite (`python -m evals.suite`) works WITHOUT this
+# extra: standard datasets (GSM8K, SQuAD, TruthfulQA) are downloaded directly
+# from their canonical URLs and cached under ~/.contextpack/eval_cache/. This
+# extra is only useful if you prefer pulling datasets via HuggingFace instead.
+evals = ["datasets>=2.0.0"]
+
+[project.urls]
+Homepage = "https://github.com/surya16122114/contextpack"
+Repository = "https://github.com/surya16122114/contextpack"
+
+[project.scripts]
+contextpack = "contextpack.main:app_cli"
+contextpack-mcp = "contextpack.mcp_server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/contextpack"]

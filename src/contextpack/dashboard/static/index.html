@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ContextPack Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f1117; --s: #1a1d2e; --s2: #252840; --bd: #2e3150;
+      --acc: #6c63ff; --acc2: #00d4aa; --tx: #e2e8f0; --muted: #8892a4;
+      --grn: #10b981; --ylw: #f59e0b; --r: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--tx); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; min-height: 100vh; padding: 28px; }
+    header { display: flex; align-items: center; gap: 16px; margin-bottom: 36px; }
+    .logo { font-size: 1.5rem; font-weight: 800; background: linear-gradient(135deg, var(--acc), var(--acc2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .sub { color: var(--muted); font-size: .85rem; margin-top: 2px; }
+    .badge { margin-left: auto; font-size: .75rem; color: var(--muted); background: var(--s); border: 1px solid var(--bd); padding: 4px 12px; border-radius: 999px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 16px; margin-bottom: 36px; }
+    .card { background: var(--s); border: 1px solid var(--bd); border-radius: var(--r); padding: 22px; transition: border-color .2s; }
+    .card:hover { border-color: var(--acc); }
+    .clabel { font-size: .72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px; }
+    .cval { font-size: 2rem; font-weight: 700; line-height: 1; color: var(--tx); }
+    .cval.acc { color: var(--acc); }
+    .cval.grn { color: var(--grn); }
+    .csub { margin-top: 6px; font-size: .78rem; color: var(--muted); }
+    h2 { font-size: .8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 14px; }
+    .section { margin-bottom: 36px; }
+    .tbl-wrap { background: var(--s); border: 1px solid var(--bd); border-radius: var(--r); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+    th { text-align: left; color: var(--muted); font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; padding: 10px 16px; border-bottom: 1px solid var(--bd); }
+    td { padding: 13px 16px; border-bottom: 1px solid var(--bd); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--s2); }
+    .mono { font-family: 'JetBrains Mono', monospace; font-size: .8rem; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; }
+    .tag-grn { background: #10b98118; color: var(--grn); }
+    .tag-ylw { background: #f59e0b18; color: var(--ylw); }
+    .lnk { color: var(--acc); font-weight: 600; font-size: .8rem; cursor: pointer; background: none; border: none; padding: 0; text-decoration: none; }
+    .lnk:hover { text-decoration: underline; }
+    .back { background: var(--s2); border: 1px solid var(--bd); color: var(--tx); padding: 6px 14px; border-radius: 8px; cursor: pointer; font-size: .8rem; }
+    .back:hover { border-color: var(--acc); color: var(--acc); }
+    .empty { text-align: center; color: var(--muted); padding: 48px 16px; font-size: .9rem; }
+    #detail { display: none; }
+    .dtitle { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+    footer { margin-top: 52px; color: var(--muted); font-size: .75rem; text-align: center; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">⚡ ContextPack</div>
+    <div class="sub">Negotiated Session Codebook Compression</div>
+  </div>
+  <div class="badge" id="badge">Live</div>
+</header>
+
+<!-- Main view -->
+<div id="main">
+  <div class="cards">
+    <div class="card">
+      <div class="clabel">Total Sessions</div>
+      <div class="cval acc" id="s-sess">…</div>
+    </div>
+    <div class="card">
+      <div class="clabel">Tokens Processed</div>
+      <div class="cval" id="s-proc">…</div>
+    </div>
+    <div class="card">
+      <div class="clabel">Tokens Saved</div>
+      <div class="cval grn" id="s-saved">…</div>
+      <div class="csub" id="s-pct">calculating…</div>
+    </div>
+    <div class="card">
+      <div class="clabel">Compression Ratio</div>
+      <div class="cval acc" id="s-ratio">…</div>
+      <div class="csub">higher is better</div>
+    </div>
+    <div class="card">
+      <div class="clabel">Codebook Entries</div>
+      <div class="cval" id="s-entries">…</div>
+      <div class="csub">confirmed across sessions</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Recent Sessions</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Session ID</th><th>Turns</th><th>Tokens In</th>
+            <th>Saved</th><th>Ratio</th><th>Codebook</th><th>Updated</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="sess-body">
+          <tr><td colspan="8" class="empty">Loading sessions…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Session detail view -->
+<div id="detail">
+  <div class="dtitle">
+    <button class="back" onclick="goMain()">← Back</button>
+    <h2 style="margin:0" id="d-title">Session Detail</h2>
+  </div>
+  <div class="cards" id="d-cards"></div>
+  <div class="section">
+    <h2>Codebook Entries</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>Symbol</th><th>Content Preview</th><th>Tokens</th><th>Saves/Use</th><th>Uses</th><th>Status</th></tr>
+        </thead>
+        <tbody id="cb-body">
+          <tr><td colspan="6" class="empty">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<footer>ContextPack v0.1.0 — auto-refreshes every 5 seconds</footer>
+
+<script>
+  var currentSession = null;
+
+  function fmt(n) {
+    if (n == null) return '—';
+    if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+    return n.toLocaleString();
+  }
+
+  function pct(saved, total) {
+    if (!total) return '0.0% savings';
+    return (saved / total * 100).toFixed(1) + '% savings';
+  }
+
+  function setText(id, val) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = val;
+  }
+
+  function makeCard(label, val, cls, sub) {
+    return '<div class="card">'
+      + '<div class="clabel">' + label + '</div>'
+      + '<div class="cval ' + (cls || '') + '">' + val + '</div>'
+      + (sub ? '<div class="csub">' + sub + '</div>' : '')
+      + '</div>';
+  }
+
+  function goMain() {
+    currentSession = null;
+    document.getElementById('main').style.display = 'block';
+    document.getElementById('detail').style.display = 'none';
+  }
+
+  function showDetail(sid) {
+    currentSession = sid;
+    document.getElementById('main').style.display = 'none';
+    document.getElementById('detail').style.display = 'block';
+    setText('d-title', 'Session: ' + sid.slice(0, 12) + '…');
+
+    Promise.all([
+      fetch('/v1/analytics/' + sid).then(function(r) { return r.json(); }),
+      fetch('/v1/codebook/' + sid).then(function(r) { return r.json(); })
+    ]).then(function(results) {
+      var st = results[0];
+      var cb = results[1];
+      var saved = st.tokens_saved || 0;
+      var inp = st.total_input_tokens || 0;
+
+      document.getElementById('d-cards').innerHTML =
+        makeCard('Turns', fmt(st.total_turns), '', '') +
+        makeCard('Tokens In', fmt(inp), '', '') +
+        makeCard('Tokens Saved', fmt(saved), 'grn', pct(saved, inp)) +
+        makeCard('Ratio', (st.compression_ratio || 1).toFixed(3) + 'x', 'acc', '') +
+        makeCard('Negotiations', fmt(st.negotiation_count), '', '') +
+        makeCard('Codebook', (st.codebook_size || 0) + ' entries', '', (cb.confirmed_count || 0) + ' confirmed');
+
+      var entries = cb.entries || [];
+      var cbt = document.getElementById('cb-body');
+      if (!entries.length) {
+        cbt.innerHTML = '<tr><td colspan="6" class="empty">No codebook entries yet.</td></tr>';
+        return;
+      }
+      var rows = '';
+      for (var j = 0; j < entries.length; j++) {
+        var e = entries[j];
+        var preview = (e.content || '').slice(0, 60).replace(/\n/g, '↵');
+        if ((e.content || '').length > 60) preview += '…';
+        var statusTag = e.confirmed_by_llm
+          ? '<span class="tag tag-grn">Confirmed</span>'
+          : '<span class="tag tag-ylw">Pending</span>';
+        rows += '<tr>'
+          + '<td class="mono" style="color:var(--acc)">' + (e.symbol || '') + '</td>'
+          + '<td style="color:var(--muted);font-size:.8rem">' + preview + '</td>'
+          + '<td>' + (e.token_count || 0) + '</td>'
+          + '<td style="color:var(--grn)">-' + (e.net_savings_per_use || 0) + '</td>'
+          + '<td>' + (e.use_count || 0) + '</td>'
+          + '<td>' + statusTag + '</td>'
+          + '</tr>';
+      }
+      cbt.innerHTML = rows;
+    }).catch(function(err) {
+      console.error('detail load failed:', err);
+    });
+  }
+
+  function loadGlobal() {
+    fetch('/v1/analytics')
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        setText('s-sess', fmt(d.total_sessions));
+        setText('s-proc', fmt(d.total_tokens_processed));
+        setText('s-saved', fmt(d.total_tokens_saved));
+        setText('s-pct', pct(d.total_tokens_saved, d.total_tokens_processed));
+        setText('s-ratio', (d.overall_compression_ratio || 1).toFixed(3) + 'x');
+        setText('s-entries', fmt(d.total_codebook_entries));
+      })
+      .catch(function(err) { console.error('global load failed:', err); });
+  }
+
+  function loadSessions() {
+    fetch('/v1/analytics/sessions/top?limit=20')
+      .then(function(r) { return r.json(); })
+      .then(function(rows) {
+        var tbody = document.getElementById('sess-body');
+        if (!rows || !rows.length) {
+          tbody.innerHTML = '<tr><td colspan="8" class="empty">No sessions yet — send your first request to the proxy!</td></tr>';
+          return;
+        }
+        var html = '';
+        for (var i = 0; i < rows.length; i++) {
+          var s = rows[i];
+          var sid = s.session_id || '';
+          var shortId = sid.slice(0, 8) + '…';
+          var updated = s.updated_at ? s.updated_at.slice(0, 16) : '—';
+          var ratio = (s.compression_ratio || 1).toFixed(2) + 'x';
+          var savedTag = '<span class="tag tag-grn">-' + fmt(s.tokens_saved || 0) + '</span>';
+          html += '<tr>'
+            + '<td class="mono">' + shortId + '</td>'
+            + '<td>' + (s.total_turns || 0) + '</td>'
+            + '<td>' + fmt(s.total_input_tokens) + '</td>'
+            + '<td>' + savedTag + '</td>'
+            + '<td>' + ratio + '</td>'
+            + '<td>' + (s.codebook_size || 0) + '</td>'
+            + '<td style="color:var(--muted);font-size:.78rem">' + updated + '</td>'
+            + '<td><button class="lnk" data-sid="' + sid + '">Detail →</button></td>'
+            + '</tr>';
+        }
+        tbody.innerHTML = html;
+
+        // Attach click handlers after setting innerHTML (avoids inline onclick issues)
+        var btns = tbody.querySelectorAll('button[data-sid]');
+        for (var k = 0; k < btns.length; k++) {
+          btns[k].addEventListener('click', (function(id) {
+            return function() { showDetail(id); };
+          })(btns[k].getAttribute('data-sid')));
+        }
+      })
+      .catch(function(err) { console.error('sessions load failed:', err); });
+  }
+
+  function tick() {
+    if (currentSession) {
+      showDetail(currentSession);
+    } else {
+      loadGlobal();
+      loadSessions();
+    }
+  }
+
+  // Start
+  tick();
+  setInterval(tick, 5000);
+
+  // Countdown badge
+  var countdown = 5;
+  setInterval(function() {
+    countdown--;
+    if (countdown <= 0) countdown = 5;
+    setText('badge', 'Refresh in ' + countdown + 's');
+  }, 1000);
+</script>
+
+</body>
+</html>
